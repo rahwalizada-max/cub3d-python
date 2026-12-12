@@ -141,3 +141,27 @@ def test_full_rotation() -> None:
 
     assert (p.dx, p.dy) == pytest.approx((0, -1))
     assert p.plane == pytest.approx(original_plane)
+
+
+def test_forward_and_sideways_movement() -> None:
+    grid = Map(
+        [
+            "111111",
+            "100001",
+            "100001",
+            "100001",
+            "100001",
+            "111111",
+        ]
+    )
+
+    p = Player(2.5, 2.5, 0, -1)
+
+    p.move(grid, 1, 0, 0.1)
+    assert p.y < 2.5
+    assert isclose(p.x, 2.5)
+
+    old_y = p.y
+    p.move(grid, 0, 1, 0.1)
+    assert p.x > 2.5
+    assert isclose(p.y, old_y)
