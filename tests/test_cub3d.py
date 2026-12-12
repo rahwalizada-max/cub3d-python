@@ -107,3 +107,15 @@ def test_frame():
 def test_invalid_colors(value: str) -> None:
     with pytest.raises(SceneFormatError):
         parse_color(value, 7)
+
+
+def test_reordered_map() -> None:
+    original = parse_scene("maps/simple.cub")
+    reordered = parse_scene("maps/reordered.cub")
+
+    assert reordered.floor == original.floor
+    assert reordered.ceiling == original.ceiling
+    assert reordered.textures == original.textures
+    assert reordered.grid.cells == original.grid.cells
+    assert reordered.player.x == original.player.x
+    assert reordered.player.y == original.player.y
