@@ -1,6 +1,7 @@
 """Замер времени между кадрами, включая обновление окна."""
-from pathlib import Path
+
 import sys
+from pathlib import Path
 from time import perf_counter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -21,10 +22,10 @@ class Benchmark(App):
         if len(self.times) >= 102:
             self.root.destroy()
             mean = sum(self.times[2:]) / 100
-            print(f'{mean * 1000:.2f} мс/кадр; {1 / mean:.2f} FPS')
+            print(f"{mean * 1000:.2f} мс/кадр; {1 / mean:.2f} FPS")
             return
         super().tick()
 
 
-if __name__ == '__main__':
-    Benchmark(parse_scene('maps/maze.cub'), 960, 600, True).run()
+if __name__ == "__main__":
+    Benchmark(parse_scene("maps/maze.cub"), 960, 600, True).run()

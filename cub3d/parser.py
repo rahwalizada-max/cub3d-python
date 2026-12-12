@@ -1,5 +1,7 @@
 from pathlib import Path
+
 from PIL import Image
+
 from .errors import SceneFormatError
 from .scene import Color, Map, Player, Scene
 
@@ -17,7 +19,7 @@ def parse_color(value: str, line: int) -> Color:
     return a, b, c
 
 
-def parse_scene_text(text: str, directory: Path = Path('.')) -> Scene:
+def parse_scene_text(text: str, directory: Path = Path(".")) -> Scene:
     headers: dict[str, str] = {}
     textures: dict[str, Path] = {}
     colors: dict[str, Color] = {}
@@ -36,18 +38,20 @@ def parse_scene_text(text: str, directory: Path = Path('.')) -> Scene:
                 raise SceneFormatError(f"строка {number}: повтор или пустое поле {key}")
             value = parts[1].strip()
             headers[key] = value
-            if key in ('F', 'C'):
+            if key in ("F", "C"):
                 colors[key] = parse_color(value, number)
             else:
                 path = Path(value)
                 if not path.is_file():
                     path = directory / path
-                if not path.is_file() or path.suffix.lower() != '.png':
-                    raise SceneFormatError(f"строка {number}: текстура не найдена или не PNG: {value}")
+                if not path.is_file() or path.suffix.lower() != ".png":
+                    raise SceneFormatError(
+                        f"строка {number}: текстура не найдена или не PNG: {value}"
+                    )
                 try:
                     with Image.open(path) as image:
-                        if image.format != 'PNG':
-                            raise ValueError('не PNG')
+                        if image.format != "PNG":
+                            raise ValueError("не PNG")
                         image.verify()
                 except (OSError, ValueError) as exc:
                     raise SceneFormatError(f"строка {number}: повреждена текстура {value}") from exc
@@ -60,7 +64,7 @@ def parse_scene_text(text: str, directory: Path = Path('.')) -> Scene:
     while rows and not rows[-1].strip():
         rows.pop()
     if set(headers) != KEYS or not rows:
-        raise SceneFormatError('не хватает элементов или карты')
+        raise SceneFormatError("не хватает элементов или карты")
     width = max(map(len, rows))
     cells = [row.ljust(width) for row in rows]
     player = None
@@ -69,27 +73,27 @@ def parse_scene_text(text: str, directory: Path = Path('.')) -> Scene:
             raise SceneFormatError(f"строка {first_line + y}: пустая строка внутри карты")
         for x, ch in enumerate(row):
             where = f"строка {first_line + y}, колонка {x + 1}"
-            if ch not in '01 NSEW':
+            if ch not in "01 NSEW":
                 raise SceneFormatError(f"{where}: недопустимый символ {ch!r}")
             if ch in DIRECTIONS:
                 if player is not None:
                     raise SceneFormatError(f"{where}: второй игрок")
                 dx, dy = DIRECTIONS[ch]
                 player = Player(x + 0.5, y + 0.5, dx, dy)
-                cells[y] = cells[y][:x] + '0' + cells[y][x + 1:]
-            if ch == '0' or ch in DIRECTIONS:
+                cells[y] = cells[y][:x] + "0" + cells[y][x + 1 :]
+            if ch == "0" or ch in DIRECTIONS:
                 for a in (-1, 0, 1):
                     for b in (-1, 0, 1):
                         nx, ny = x + a, y + b
-                        if not (0 <= nx < width and 0 <= ny < len(cells)) or cells[ny][nx] == ' ':
+                        if not (0 <= nx < width and 0 <= ny < len(cells)) or cells[ny][nx] == " ":
                             raise SceneFormatError(f"{where}: карта не замкнута")
     if player is None:
-        raise SceneFormatError('нет игрока')
-    return Scene(Map(cells), player, textures, colors['F'], colors['C'])
+        raise SceneFormatError("нет игрока")
+    return Scene(Map(cells), player, textures, colors["F"], colors["C"])
 
 
 def parse_scene(path: str | Path) -> Scene:
     path = Path(path)
-    if path.suffix != '.cub':
-        raise SceneFormatError('ожидается файл .cub')
-    return parse_scene_text(path.read_text(encoding='utf-8'), path.parent)
+    if path.suffix != ".cub":
+        raise SceneFormatError("ожидается файл .cub")
+    return parse_scene_text(path.read_text(encoding="utf-8"), path.parent)

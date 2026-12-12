@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from math import cos, radians, sin, tan, ceil
+from math import ceil, cos, radians, sin, tan
 from pathlib import Path
 
 Color = tuple[int, int, int]
@@ -45,8 +45,9 @@ class Player:
         vx, vy = vx / steps, vy / steps
 
         def free(x: float, y: float) -> bool:
-            return all(not grid.blocking(int(x + a), int(y + b))
-                       for a in (-0.2, 0.2) for b in (-0.2, 0.2))
+            return all(
+                not grid.blocking(int(x + a), int(y + b)) for a in (-0.2, 0.2) for b in (-0.2, 0.2)
+            )
 
         for _ in range(steps):
             if free(self.x + vx, self.y):

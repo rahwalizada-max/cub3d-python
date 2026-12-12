@@ -1,15 +1,17 @@
+from math import isclose, pi
 from pathlib import Path
-from math import pi, isclose
+
 import numpy as np
 import pytest
+
 from cub3d.errors import SceneFormatError
-from cub3d.parser import parse_scene, parse_color
-from cub3d.scene import Map, Player, FOV
-from cub3d.raycast import camera_x, cast_ray, ray_direction, wall_facing, texture_x
+from cub3d.parser import parse_color, parse_scene
+from cub3d.raycast import camera_x, cast_ray, ray_direction, texture_x
 from cub3d.render import Renderer
+from cub3d.scene import FOV, Map, Player
 
 
-@pytest.mark.parametrize('path', sorted(Path('maps/bad').glob('*.cub')))
+@pytest.mark.parametrize("path", sorted(Path("maps/bad").glob("*.cub")))
 def test_bad_maps(path):
     with pytest.raises(SceneFormatError) as error:
         parse_scene(path)
@@ -17,21 +19,21 @@ def test_bad_maps(path):
 
 
 def test_parse():
-    s = parse_scene('maps/simple.cub')
+    s = parse_scene("maps/simple.cub")
     assert (s.player.x, s.player.y) == (4.5, 3.5)
     assert (s.player.dx, s.player.dy) == (0, -1)
-    assert s.grid.cells[3][4] == '0'
+    assert s.grid.cells[3][4] == "0"
     assert len(s.textures) == 4
     assert s.floor == (60, 60, 70)
 
 
 def test_irregular():
-    s = parse_scene('maps/irregular.cub')
+    s = parse_scene("maps/irregular.cub")
     assert len({len(row) for row in s.grid.cells}) == 1
 
 
 def test_color():
-    assert parse_color(' 0, 100, 255', 1) == (0, 100, 255)
+    assert parse_color(" 0, 100, 255", 1) == (0, 100, 255)
 
 
 def test_camera():
@@ -42,10 +44,11 @@ def test_camera():
     assert ray_direction(p, -1) == (-FOV, -1)
 
 
-@pytest.mark.parametrize('ray, facing', [((1, 0), 'EA'), ((-1, 0), 'WE'),
-                                          ((0, 1), 'SO'), ((0, -1), 'NO')])
+@pytest.mark.parametrize(
+    "ray, facing", [((1, 0), "EA"), ((-1, 0), "WE"), ((0, 1), "SO"), ((0, -1), "NO")]
+)
 def test_dda(ray, facing):
-    grid = Map(['11111', '10001', '10001', '10001', '11111'])
+    grid = Map(["11111", "10001", "10001", "10001", "11111"])
     hit = cast_ray(grid, Player(2.5, 2.5, 1, 0), *ray)
     assert hit.facing == facing
     assert hit.distance == 1.5
@@ -53,12 +56,12 @@ def test_dda(ray, facing):
 
 
 def test_perpendicular_distance():
-    grid = Map(['11111', '10001', '10001', '10001', '11111'])
+    grid = Map(["11111", "10001", "10001", "10001", "11111"])
     p = Player(2.5, 2.5, 0, -1)
     assert cast_ray(grid, p, 0.5, -1).distance == cast_ray(grid, p, 0, -1).distance
 
 
-@pytest.mark.parametrize('facing, expected', [('SO', 47), ('WE', 47), ('EA', 16), ('NO', 16)])
+@pytest.mark.parametrize("facing, expected", [("SO", 47), ("WE", 47), ("EA", 16), ("NO", 16)])
 def test_texture(facing, expected):
     assert texture_x(0.25, facing) == expected
 
@@ -72,7 +75,7 @@ def test_rotation():
 
 
 def test_collision():
-    grid = Map(['11111', '10001', '10001', '11111'])
+    grid = Map(["11111", "10001", "10001", "11111"])
     p = Player(1.5, 1.5, 0, -1)
     p.move(grid, 20, 2, 1)
     assert p.y >= 1.2 - 1e-10
@@ -80,7 +83,7 @@ def test_collision():
 
 
 def test_dt():
-    grid = Map(['111111', '100001', '100001', '111111'])
+    grid = Map(["111111", "100001", "100001", "111111"])
     p, q = Player(1.5, 1.5, 1, 0), Player(1.5, 1.5, 1, 0)
     p.move(grid, 1, 0, 1)
     for _ in range(10):
@@ -89,7 +92,7 @@ def test_dt():
 
 
 def test_frame():
-    s = parse_scene('maps/simple.cub')
+    s = parse_scene("maps/simple.cub")
     frame = Renderer(s).render(160, 100)
     assert frame.shape == (100, 160, 3)
     assert frame.dtype == np.uint8
