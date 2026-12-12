@@ -165,3 +165,15 @@ def test_forward_and_sideways_movement() -> None:
     p.move(grid, 0, 1, 0.1)
     assert p.x > 2.5
     assert isclose(p.y, old_y)
+
+
+@pytest.mark.parametrize(
+    "dx, dy",
+    [(0, -1), (0, 1), (1, 0), (-1, 0)],
+)
+def test_player_directions(dx: int, dy: int) -> None:
+    p = Player(2.5, 2.5, dx, dy)
+
+    assert (p.dx, p.dy) == (dx, dy)
+    assert isclose(p.dx**2 + p.dy**2, 1)
+    assert abs(p.dx * p.plane[0] + p.dy * p.plane[1]) < 1e-10
