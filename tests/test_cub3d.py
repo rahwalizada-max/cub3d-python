@@ -131,3 +131,13 @@ def test_reordered_map() -> None:
     assert reordered.grid.cells == original.grid.cells
     assert reordered.player.x == original.player.x
     assert reordered.player.y == original.player.y
+
+
+def test_full_rotation() -> None:
+    p = Player(1.5, 1.5, 0, -1)
+    original_plane = tuple(p.plane)
+
+    p.rotate(2 * pi)
+
+    assert (p.dx, p.dy) == pytest.approx((0, -1))
+    assert p.plane == pytest.approx(original_plane)
