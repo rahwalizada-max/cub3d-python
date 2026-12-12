@@ -11,11 +11,23 @@ from cub3d.render import Renderer
 from cub3d.scene import FOV, Map, Player
 
 
-@pytest.mark.parametrize("path", sorted(Path("maps/bad").glob("*.cub")))
-def test_bad_maps(path):
+@pytest.mark.parametrize(
+    "filename, expected",
+    [
+        ("bad_color.cub", "строка 6: цвет вне диапазона"),
+        ("bad_symbol.cub", "строка 11, колонка 4: недопустимый символ"),
+        ("duplicate.cub", "строка 2: повтор или пустое поле NO"),
+        ("missing_texture.cub", "строка 1: текстура не найдена"),
+        ("no_player.cub", "нет игрока"),
+        ("open_edge.cub", "строка 9, колонка 1: карта не замкнута"),
+        ("open_space.cub", "строка 10, колонка 3: карта не замкнута"),
+        ("two_players.cub", "строка 12, колонка 5: второй игрок"),
+    ],
+)
+def test_bad_maps(filename: str, expected: str) -> None:
     with pytest.raises(SceneFormatError) as error:
-        parse_scene(path)
-    assert str(error.value)
+        parse_scene(Path("maps/bad") / filename)
+    assert expected in str(error.value)
 
 
 def test_parse():
