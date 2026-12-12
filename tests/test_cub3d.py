@@ -11,11 +11,23 @@ from cub3d.render import Renderer
 from cub3d.scene import FOV, Map, Player
 
 
-@pytest.mark.parametrize("path", sorted(Path("maps/bad").glob("*.cub")))
-def test_bad_maps(path):
+@pytest.mark.parametrize(
+    "filename, expected",
+    [
+        ("bad_color.cub", "строка 6: цвет вне диапазона"),
+        ("bad_symbol.cub", "строка 11, колонка 4: недопустимый символ"),
+        ("duplicate.cub", "строка 2: повтор или пустое поле NO"),
+        ("missing_texture.cub", "строка 1: текстура не найдена"),
+        ("no_player.cub", "нет игрока"),
+        ("open_edge.cub", "строка 9, колонка 1: карта не замкнута"),
+        ("open_space.cub", "строка 10, колонка 3: карта не замкнута"),
+        ("two_players.cub", "строка 12, колонка 5: второй игрок"),
+    ],
+)
+def test_bad_maps(filename: str, expected: str) -> None:
     with pytest.raises(SceneFormatError) as error:
-        parse_scene(path)
-    assert str(error.value)
+        parse_scene(Path("maps/bad") / filename)
+    assert expected in str(error.value)
 
 
 def test_parse():
@@ -98,3 +110,58 @@ def test_frame():
     assert frame.dtype == np.uint8
     assert np.array_equal(frame[0, 80], s.ceiling)
     assert np.array_equal(frame[-1, 80], s.floor)
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["256,0,0", "-1,0,0", "1,2", "abc,0,0", "1,2,3,4"],
+)
+def test_invalid_colors(value: str) -> None:
+    with pytest.raises(SceneFormatError):
+        parse_color(value, 7)
+
+
+def test_reordered_map() -> None:
+    original = parse_scene("maps/simple.cub")
+    reordered = parse_scene("maps/reordered.cub")
+
+    assert reordered.floor == original.floor
+    assert reordered.ceiling == original.ceiling
+    assert reordered.textures == original.textures
+    assert reordered.grid.cells == original.grid.cells
+    assert reordered.player.x == original.player.x
+    assert reordered.player.y == original.player.y
+
+
+def test_full_rotation() -> None:
+    p = Player(1.5, 1.5, 0, -1)
+    original_plane = tuple(p.plane)
+
+    p.rotate(2 * pi)
+
+    assert (p.dx, p.dy) == pytest.approx((0, -1))
+    assert p.plane == pytest.approx(original_plane)
+
+
+def test_forward_and_sideways_movement() -> None:
+    grid = Map(
+        [
+            "111111",
+            "100001",
+            "100001",
+            "100001",
+            "100001",
+            "111111",
+        ]
+    )
+
+    p = Player(2.5, 2.5, 0, -1)
+
+    p.move(grid, 1, 0, 0.1)
+    assert p.y < 2.5
+    assert isclose(p.x, 2.5)
+
+    old_y = p.y
+    p.move(grid, 0, 1, 0.1)
+    assert p.x > 2.5
+    assert isclose(p.y, old_y)
