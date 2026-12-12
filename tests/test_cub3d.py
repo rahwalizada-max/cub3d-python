@@ -98,3 +98,12 @@ def test_frame():
     assert frame.dtype == np.uint8
     assert np.array_equal(frame[0, 80], s.ceiling)
     assert np.array_equal(frame[-1, 80], s.floor)
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["256,0,0", "-1,0,0", "1,2", "abc,0,0", "1,2,3,4"],
+)
+def test_invalid_colors(value: str) -> None:
+    with pytest.raises(SceneFormatError):
+        parse_color(value, 7)
